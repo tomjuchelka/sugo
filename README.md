@@ -32,4 +32,4 @@ a otevřít http://localhost:8007/. Testy: `node dev/sim.js` (logika) a `node de
 
 ## Licence
 
-Všechna práva vyhrazena, viz [LICENSE](LICENSE).
+Všechna práva vyhrazena, viz [LICENSE](LICENSE). Hudba v pozadí (`music/the-last-ascent.mp3`, „The Last Ascent“) byla vytvořena autorem hry pomocí AI nástroje Gemini.
