@@ -84,6 +84,7 @@ li{margin:4px 0}
     <button id="bMus" title="Hudba (H)">🎵</button>
     <button id="bSnd" title="Zvuky (M)">🔊</button>
     <button id="bFs" title="Celá obrazovka (F)">⛶</button>
+    <button id="bLang" title="Jazyk a hlas">🌐</button>
     <button id="bHelp" title="Nápověda">?</button>
   </div>
   <div id="mission" class="glass"></div>
@@ -158,6 +159,227 @@ const MISSIONS = [
   {t:'Postav Kontakt a odešli jím '+GOAL+' Teorií.',p:()=>[S.sent,GOAL],r:0},
 ];
 
+/* ================= JAZYKY A HLAS ================= */
+// Čeština je základ (texty přímo v datech výše a v UI níže), ostatní jazyky jsou v TR.
+const LANGS={cs:'Čeština',en:'English',de:'Deutsch'}, LOCALE={cs:'cs-CZ',en:'en-US',de:'de-DE'};
+const SUFS={cs:['k','M','mld','bil','bld','tril'],en:['k','M','B','T','Qa','Qi'],de:['Tsd.','Mio.','Mrd.','Bio.','Brd.','Trio.']};
+let LANG='cs';
+const BASE={
+  rArch:'cokoli → ₭',rLab:'cokoli → poznání',rKon:'Teorie → odpověď',
+  nocr:'Na to zatím nemáš kredity.',onekon:'Kontakt stačí jeden.',mdone:'Úkol splněn',
+  noout:'{0} nemá žádný výstup.',noin:'{0} nemá žádný vstup.',notake:'{0} nebere {1}.',
+  saved:'Hra uložena',savefail:'Uložení se nepovedlo',imported:'Hra načtena ze souboru',badfile:'Tenhle soubor není uložená hra Signál.',
+  creset:'Opravdu smazat celý postup a začít znovu? Ruční pozice zůstanou.',cover:'Přepsat pozici {0} aktuální hrou?',cload:'Načíst pozici {0}? Aktuální hra se jí přepíše.',cdel:'Smazat pozici {0}?',
+  ssaved:'Uloženo do pozice {0}',sloaded:'Načtena pozice {0}',sfail:'Pozici se nepovedlo načíst.',exported:'Záloha stažena',
+  muson:'Hudba zapnuta',musoff:'Hudba vypnuta',voiceon:'Hlas zapnut',voiceoff:'Hlas vypnut',
+  research:'Výzkum',have:'máš {0} poznání',tdone:'hotovo',tlock:'nejdřív {0}',tbuy:'Vyzkoumat',close:'Zavřít',
+  helpT:'Signál – jak se hraje',
+  h1:'<b>Uzly</b> kupuješ na spodní liště. Objeví se uprostřed obrazovky, tažením je přesuneš.',
+  h2:'<b>Dráty</b>: táhni z pravého kolečka (výstup) do levého kolečka (vstup) jiného uzlu. Jeden výstup může vést do více uzlů, dělí se rovným dílem.',
+  h3:'<b>Odpojení</b>: chyť drát za konec u vstupu a pusť ho do prázdna, nebo na něj klepni a zvol Odpojit. Pravé tlačítko myši ho smaže hned.',
+  h4:'<b>Archiv</b> mění všechno na kredity ₭, <b>Laboratoř</b> na poznání 🔬 pro výzkum.',
+  h5:'<b>Energie ⚡</b>: když spotřeba přesáhne výrobu, všechno zpomalí. Stav panely, nebo uzly vypínej.',
+  h6:'<b>Vylepšení</b>: klepni na uzel a vylepši ho. Úroveň 2 je dvakrát rychlejší, úroveň 3 třikrát.',
+  h7:'Proužek na uzlu ukazuje vytížení. Oranžový znamená, že výstup nemá kam téct, žlutý, že chybí vstup.',
+  h8:'Hra běží i když je zavřená, nejvýš 4 hodiny, a sama se ukládá. Tlačítkem Uložit otevřeš ruční pozice a zálohu do souboru.',
+  h9:'Klávesy: kolečko myši přibližuje, mezerník vycentruje, V otevře výzkum, U vylepší vybraný uzel, F je celá obrazovka, M zvuky, H hudba a Ctrl+S uloží hru.',
+  credit:'Hudba: „The Last Ascent“, vytvořeno v Gemini.',
+  saveT:'Uložení hry',saveP:'Hra se ukládá sama každých 10 sekund a při zavření. Naposledy:',never:'zatím ne',savenow:'Uložit teď',
+  slots:'Ruční pozice',slot:'Pozice',empty:'prázdná',sinfo:'{0} uzlů · úkol {1}/{2}',played:'odehráno {0}',savehere:'Uložit sem',loadb:'Načíst',delb:'Smazat',
+  fileT:'Záloha do souboru',fileP:'Soubor si můžeš schovat nebo přenést na jiný počítač.',dl:'Stáhnout zálohu',ul:'Načíst ze souboru',restart:'Začít úplně znovu',
+  winT:'Kontakt navázán!',winP:'Z hlubin vesmíru přišla odpověď: „Slyšíme vás. Vítejte.“',winS:'Odeslal jsi {0} teorií za {1} a vydělal celkem {2} ₭.',cont:'Pokračovat v laboratoři',
+  power:'výkon {0} %',reward:'odměna {0} ₭',alldone:'Všechny úkoly splněny. Laboratoř je tvoje, stav dál.',free:'zdarma',
+  wire:'Drát',flows:'Teče',cut:'Odpojit',lv:'úr.',
+  rOut:'Výroba',rPow:'Výkon',rRec:'Recept',rSpd:'Rychlost',cyc:'cyklů/s',rCap:'Kapacita',pcs:'ks/s',rSent:'Odesláno',rUse:'Spotřeba',rLoad:'Vytížení',
+  stOff:'Vypnuto',stFull:'Výstup nemá kam téct. Zapoj ho, nebo zrychli to, co je za ním.',stIn:'Chybí vstup: {0}',stPw:'Málo energie, běží na {0} %',
+  up:'Vylepšit',upS:'úroveň {0}: ×{0} rychlost',upG:'úroveň {0}: +{1} ⚡',maxl:'Nejvyšší úroveň',on:'Zapnout',off:'Vypnout',cutall:'Odpojit všechny dráty',sell:'Prodat',
+  offtxt:'vypnuto',gives:'dodává energii',away:'Zatímco jsi byl pryč ({0}): +{1} ₭, +{2} 🔬',bSave:'Uložit',
+  langT:'Jazyk a hlas',langP:'Hlas čte úkoly, popisy uzlů, výzkum a nápovědu ve zvoleném jazyce. Čísla a stavové údaje nečte.',voice:'Hlas',
+  vsrc1:'Hlas: ElevenLabs.',vsrc0:'Nahrávky ElevenLabs pro tento jazyk zatím nejsou vygenerované, mluví hlas prohlížeče.',vtest:'Přehrát ukázku',
+  tTech:'Výzkum (V)',tSave:'Uložení (Ctrl+S uloží hned)',tHome:'Vycentrovat (mezerník)',tMus:'Hudba (H)',tSnd:'Zvuky (M)',tFs:'Celá obrazovka (F)',tHelp:'Nápověda',tLang:'Jazyk a hlas',
+};
+for(const k in ITEMS){BASE['i_'+k]=ITEMS[k].n;Object.defineProperty(ITEMS[k],'n',{get:()=>tx('i_'+k)})}
+for(const k in TYPES){
+  BASE['n_'+k]=TYPES[k].n;BASE['d_'+k]=TYPES[k].d;
+  Object.defineProperty(TYPES[k],'n',{get:()=>tx('n_'+k)});
+  Object.defineProperty(TYPES[k],'d',{get:()=>tx('d_'+k)});
+  Object.defineProperty(TYPES[k],'r',{get:()=>recipe(k)});
+}
+for(const k in TECH){
+  BASE['tn_'+k]=TECH[k].n;BASE['td_'+k]=TECH[k].d;
+  Object.defineProperty(TECH[k],'n',{get:()=>tx('tn_'+k)});
+  Object.defineProperty(TECH[k],'d',{get:()=>tx('td_'+k)});
+}
+MISSIONS.forEach((m,i)=>{BASE['m_'+i]=m.t;Object.defineProperty(m,'t',{get:()=>tx('m_'+i)})});
+function recipe(k){
+  const T=TYPES[k];
+  if(T.gen)return '+'+T.gen+' ⚡';
+  if(k==='arch')return tx('rArch');
+  if(k==='lab')return tx('rLab');
+  if(k==='kon')return tx('rKon');
+  if(T.cat==='src')return '→ '+ITEMS[T.out].n;
+  return T.in.map((it,i)=>(T.need[i]>1?T.need[i]+' ':'')+ITEMS[it].n).join(' + ')+' → '+ITEMS[T.out].n;
+}
+const TR={
+en:{
+  i_sum:'Noise',i_sig:'Signal',i_dat:'Data',i_sve:'Light',i_spe:'Spectrum',i_obj:'Discovery',i_cas:'Particles',i_teo:'Theory',
+  n_ant:'Antenna',n_arch:'Archive',n_fil:'Filter',n_sol:'Solar Panel',n_lab:'Laboratory',n_dek:'Decoder',n_dal:'Telescope',n_spk:'Spectrometer',n_kor:'Correlator',n_rea:'Reactor',n_det:'Particle Detector',n_sup:'Supercomputer',n_kon:'Contact',
+  d_ant:'Picks up noise from space. Tap it to tune it by hand and get noise right away.',
+  d_arch:'Publishes anything you send it and pays out credits. The more valuable the item, the more you get.',
+  d_fil:'Cleans up noise and finds the signal in it.',
+  d_sol:'Supplies energy. When there is not enough energy, the whole lab slows down.',
+  d_lab:'Studies everything it receives and produces insight for research.',
+  d_dek:'Decodes signal into readable data.',
+  d_dal:'Collects the light of distant stars. Tap it to focus by hand.',
+  d_spk:'Splits light into a spectrum.',
+  d_kor:'Combines data with a spectrum and turns them into a discovery.',
+  d_rea:'A fusion reactor. A lot of energy in a small space.',
+  d_det:'Catches particles of cosmic radiation.',
+  d_sup:'Builds a theory out of discoveries and particles.',
+  d_kon:'A transmitter into deep space. Send 200 Theories through it and someone will answer.',
+  tn_dek:'Decoding',tn_opt:'Optics',tn_kor:'Correlation',tn_rea:'Nuclear Fusion',tn_cas:'Particle Physics',tn_sup:'Supercomputers',tn_kon:'First Contact',
+  tn_price:'Better Publications',tn_sens:'More Sensitive Receivers',tn_labs:'Better Methodology',tn_eff:'Efficient Circuits',tn_oc:'Overclocking',
+  td_dek:'Unlocks the Decoder, which turns Signal into Data.',td_opt:'Unlocks the Telescope and the Spectrometer.',td_kor:'Unlocks the Correlator, which turns Data and Spectrum into a Discovery.',td_rea:'Unlocks the Reactor, which supplies 150 energy.',
+  td_cas:'Unlocks the Particle Detector.',td_sup:'Unlocks the Supercomputer, which turns Discoveries and Particles into a Theory.',td_kon:'Unlocks Contact, the goal of the whole laboratory.',
+  td_price:'25 % more credits from the Archive per level.',td_sens:'20 % more output from antennas, telescopes and detectors per level.',td_labs:'25 % more insight from the Laboratory per level.',td_eff:'8 % less energy use per level.',td_oc:'Raises the maximum node level by 5.',
+  m_0:'Connect the Antenna to the Archive: drag from the right circle of the antenna to the left circle of the archive.',
+  m_1:'Earn 30 credits. Tapping the antenna makes it faster.',
+  m_2:'Buy a second Antenna at the bottom.',
+  m_3:'Buy a Filter, wire the antennas into it and make 10 Signal. Send the signal to the Archive.',
+  m_4:'Energy is running out. Build a Solar Panel.',
+  m_5:'Build a Laboratory, send something into it and gain 15 insight.',
+  m_6:'Open Research and research Decoding.',
+  m_7:'Build a Decoder and make 30 Data.',
+  m_8:'Upgrade any node to level 3. Tap it to do so.',
+  m_9:'Research Optics and make 100 Spectrum.',
+  m_10:'Research Correlation and make 25 Discoveries.',
+  m_11:'Research Particle Physics and catch 500 Particles.',
+  m_12:'Build a Supercomputer and make 10 Theories.',
+  m_13:'Build Contact and send 200 Theories through it.',
+  rArch:'anything → ₭',rLab:'anything → insight',rKon:'Theory → reply',
+  nocr:'You do not have enough credits for that yet.',onekon:'One Contact is enough.',mdone:'Task complete',
+  noout:'{0} has no output.',noin:'{0} has no input.',notake:'{0} does not accept {1}.',
+  saved:'Game saved',savefail:'Saving failed',imported:'Game loaded from file',badfile:'This file is not a Signal save.',
+  creset:'Really delete all progress and start over? Manual slots will stay.',cover:'Overwrite slot {0} with the current game?',cload:'Load slot {0}? It will replace the current game.',cdel:'Delete slot {0}?',
+  ssaved:'Saved to slot {0}',sloaded:'Slot {0} loaded',sfail:'The slot could not be loaded.',exported:'Backup downloaded',
+  muson:'Music on',musoff:'Music off',voiceon:'Voice on',voiceoff:'Voice off',
+  research:'Research',have:'you have {0} insight',tdone:'done',tlock:'first {0}',tbuy:'Research',close:'Close',
+  helpT:'Signal – how to play',
+  h1:'You buy <b>nodes</b> on the bottom bar. They appear in the middle of the screen and you move them by dragging.',
+  h2:'<b>Wires</b>: drag from the right circle, the output, to the left circle, the input, of another node. One output can feed several nodes and is split evenly.',
+  h3:'<b>Disconnecting</b>: grab a wire by its end at the input and drop it into empty space, or tap it and choose Disconnect. The right mouse button removes it at once.',
+  h4:'The <b>Archive</b> turns everything into credits ₭, the <b>Laboratory</b> into insight 🔬 for research.',
+  h5:'<b>Energy ⚡</b>: when use exceeds production, everything slows down. Build panels, or switch nodes off.',
+  h6:'<b>Upgrades</b>: tap a node and upgrade it. Level 2 is twice as fast, level 3 three times.',
+  h7:'The bar on a node shows its load. Orange means the output has nowhere to go, yellow means an input is missing.',
+  h8:'The game keeps running while it is closed, for up to 4 hours, and saves itself. The Save button opens manual slots and file backup.',
+  h9:'Keys: the mouse wheel zooms, space centres the view, V opens research, U upgrades the selected node, F is full screen, M sounds, H music and Ctrl+S saves the game.',
+  credit:'Music: “The Last Ascent”, made with Gemini.',
+  saveT:'Saving',saveP:'The game saves itself every 10 seconds and when you close it. Last saved:',never:'not yet',savenow:'Save now',
+  slots:'Manual slots',slot:'Slot',empty:'empty',sinfo:'{0} nodes · task {1}/{2}',played:'played {0}',savehere:'Save here',loadb:'Load',delb:'Delete',
+  fileT:'Backup to file',fileP:'You can keep the file or move it to another computer.',dl:'Download backup',ul:'Load from file',restart:'Start all over',
+  winT:'Contact established!',winP:'An answer came from the depths of space: “We hear you. Welcome.”',winS:'You sent {0} theories in {1} and earned {2} ₭ in total.',cont:'Keep running the lab',
+  power:'power {0} %',reward:'reward {0} ₭',alldone:'All tasks complete. The laboratory is yours, keep building.',free:'free',
+  wire:'Wire',flows:'Flow',cut:'Disconnect',lv:'lv.',
+  rOut:'Output',rPow:'Output',rRec:'Recipe',rSpd:'Speed',cyc:'cycles/s',rCap:'Capacity',pcs:'pcs/s',rSent:'Sent',rUse:'Energy use',rLoad:'Load',
+  stOff:'Switched off',stFull:'The output has nowhere to go. Connect it, or speed up what comes after it.',stIn:'Missing input: {0}',stPw:'Low energy, running at {0} %',
+  up:'Upgrade',upS:'level {0}: ×{0} speed',upG:'level {0}: +{1} ⚡',maxl:'Maximum level',on:'Switch on',off:'Switch off',cutall:'Disconnect all wires',sell:'Sell',
+  offtxt:'off',gives:'supplies energy',away:'While you were away ({0}): +{1} ₭, +{2} 🔬',bSave:'Save',
+  langT:'Language and voice',langP:'The voice reads tasks, node descriptions, research and help in the chosen language. It does not read numbers and status values.',voice:'Voice',
+  vsrc1:'Voice: ElevenLabs.',vsrc0:'ElevenLabs recordings for this language have not been generated yet, the browser voice is speaking.',vtest:'Play a sample',
+  tTech:'Research (V)',tSave:'Saving (Ctrl+S saves at once)',tHome:'Centre the view (space)',tMus:'Music (H)',tSnd:'Sounds (M)',tFs:'Full screen (F)',tHelp:'Help',tLang:'Language and voice',
+},
+de:{
+  i_sum:'Rauschen',i_sig:'Signal',i_dat:'Daten',i_sve:'Licht',i_spe:'Spektrum',i_obj:'Entdeckung',i_cas:'Teilchen',i_teo:'Theorie',
+  n_ant:'Antenne',n_arch:'Archiv',n_fil:'Filter',n_sol:'Solarmodul',n_lab:'Labor',n_dek:'Decoder',n_dal:'Teleskop',n_spk:'Spektrometer',n_kor:'Korrelator',n_rea:'Reaktor',n_det:'Teilchendetektor',n_sup:'Supercomputer',n_kon:'Kontakt',
+  d_ant:'Fängt Rauschen aus dem All auf. Tippe sie an, um sie von Hand abzustimmen und sofort Rauschen zu bekommen.',
+  d_arch:'Veröffentlicht alles, was du hineinschickst, und zahlt Credits aus. Je wertvoller, desto mehr.',
+  d_fil:'Reinigt das Rauschen und findet darin das Signal.',
+  d_sol:'Liefert Energie. Wenn die Energie nicht reicht, wird das ganze Labor langsamer.',
+  d_lab:'Untersucht alles, was es bekommt, und erzeugt Wissen für die Forschung.',
+  d_dek:'Entschlüsselt das Signal zu lesbaren Daten.',
+  d_dal:'Sammelt das Licht ferner Sterne. Tippe es an, um von Hand scharfzustellen.',
+  d_spk:'Zerlegt Licht in ein Spektrum.',
+  d_kor:'Verbindet Daten mit einem Spektrum und macht daraus eine Entdeckung.',
+  d_rea:'Ein Fusionsreaktor. Viel Energie auf kleinem Raum.',
+  d_det:'Fängt Teilchen der kosmischen Strahlung.',
+  d_sup:'Baut aus Entdeckungen und Teilchen eine Theorie.',
+  d_kon:'Ein Sender in den tiefen Weltraum. Schicke 200 Theorien hindurch und jemand wird antworten.',
+  tn_dek:'Dekodierung',tn_opt:'Optik',tn_kor:'Korrelation',tn_rea:'Kernfusion',tn_cas:'Teilchenphysik',tn_sup:'Supercomputer',tn_kon:'Erster Kontakt',
+  tn_price:'Bessere Veröffentlichungen',tn_sens:'Empfindlichere Empfänger',tn_labs:'Bessere Methodik',tn_eff:'Sparsame Schaltkreise',tn_oc:'Übertaktung',
+  td_dek:'Schaltet den Decoder frei, der Signal in Daten verwandelt.',td_opt:'Schaltet das Teleskop und das Spektrometer frei.',td_kor:'Schaltet den Korrelator frei, der aus Daten und Spektrum eine Entdeckung macht.',td_rea:'Schaltet den Reaktor frei, der 150 Energie liefert.',
+  td_cas:'Schaltet den Teilchendetektor frei.',td_sup:'Schaltet den Supercomputer frei, der aus Entdeckungen und Teilchen eine Theorie macht.',td_kon:'Schaltet den Kontakt frei, das Ziel des ganzen Labors.',
+  td_price:'25 % mehr Credits aus dem Archiv pro Stufe.',td_sens:'20 % mehr Leistung von Antennen, Teleskopen und Detektoren pro Stufe.',td_labs:'25 % mehr Wissen aus dem Labor pro Stufe.',td_eff:'8 % weniger Energieverbrauch pro Stufe.',td_oc:'Erhöht die höchste Stufe der Knoten um 5.',
+  m_0:'Verbinde die Antenne mit dem Archiv: Ziehe vom rechten Kreis der Antenne zum linken Kreis des Archivs.',
+  m_1:'Verdiene 30 Credits. Durch Antippen der Antenne geht es schneller.',
+  m_2:'Kaufe unten eine zweite Antenne.',
+  m_3:'Kaufe einen Filter, schließe die Antennen daran an und erzeuge 10 Signal. Schicke das Signal ins Archiv.',
+  m_4:'Die Energie wird knapp. Baue ein Solarmodul.',
+  m_5:'Baue ein Labor, schicke etwas hinein und sammle 15 Wissen.',
+  m_6:'Öffne die Forschung und erforsche die Dekodierung.',
+  m_7:'Baue einen Decoder und erzeuge 30 Daten.',
+  m_8:'Verbessere einen beliebigen Knoten auf Stufe 3. Tippe ihn dazu an.',
+  m_9:'Erforsche die Optik und erzeuge 100 Spektren.',
+  m_10:'Erforsche die Korrelation und mache 25 Entdeckungen.',
+  m_11:'Erforsche die Teilchenphysik und fange 500 Teilchen.',
+  m_12:'Baue einen Supercomputer und erstelle 10 Theorien.',
+  m_13:'Baue den Kontakt und sende 200 Theorien hindurch.',
+  rArch:'alles → ₭',rLab:'alles → Wissen',rKon:'Theorie → Antwort',
+  nocr:'Dafür hast du noch nicht genug Credits.',onekon:'Ein Kontakt reicht.',mdone:'Aufgabe erfüllt',
+  noout:'{0} hat keinen Ausgang.',noin:'{0} hat keinen Eingang.',notake:'{0} nimmt {1} nicht an.',
+  saved:'Spiel gespeichert',savefail:'Speichern fehlgeschlagen',imported:'Spiel aus Datei geladen',badfile:'Diese Datei ist kein Signal-Spielstand.',
+  creset:'Wirklich den ganzen Fortschritt löschen und neu anfangen? Die Speicherplätze bleiben.',cover:'Platz {0} mit dem aktuellen Spiel überschreiben?',cload:'Platz {0} laden? Das aktuelle Spiel wird ersetzt.',cdel:'Platz {0} löschen?',
+  ssaved:'In Platz {0} gespeichert',sloaded:'Platz {0} geladen',sfail:'Der Platz konnte nicht geladen werden.',exported:'Sicherung heruntergeladen',
+  muson:'Musik an',musoff:'Musik aus',voiceon:'Stimme an',voiceoff:'Stimme aus',
+  research:'Forschung',have:'du hast {0} Wissen',tdone:'fertig',tlock:'zuerst {0}',tbuy:'Erforschen',close:'Schließen',
+  helpT:'Signal – so wird gespielt',
+  h1:'<b>Knoten</b> kaufst du in der unteren Leiste. Sie erscheinen in der Bildschirmmitte, durch Ziehen verschiebst du sie.',
+  h2:'<b>Kabel</b>: Ziehe vom rechten Kreis, dem Ausgang, zum linken Kreis, dem Eingang, eines anderen Knotens. Ein Ausgang kann mehrere Knoten versorgen und wird gleichmäßig aufgeteilt.',
+  h3:'<b>Trennen</b>: Greife ein Kabel am Ende beim Eingang und lasse es im Leeren los, oder tippe es an und wähle Trennen. Die rechte Maustaste entfernt es sofort.',
+  h4:'Das <b>Archiv</b> macht aus allem Credits ₭, das <b>Labor</b> Wissen 🔬 für die Forschung.',
+  h5:'<b>Energie ⚡</b>: Wenn der Verbrauch die Erzeugung übersteigt, wird alles langsamer. Baue Module oder schalte Knoten ab.',
+  h6:'<b>Verbesserungen</b>: Tippe einen Knoten an und verbessere ihn. Stufe 2 ist doppelt so schnell, Stufe 3 dreimal.',
+  h7:'Der Balken am Knoten zeigt die Auslastung. Orange heißt, der Ausgang kann nirgends hinfließen, Gelb heißt, ein Eingang fehlt.',
+  h8:'Das Spiel läuft weiter, wenn es geschlossen ist, höchstens 4 Stunden, und speichert sich selbst. Der Knopf Speichern öffnet Speicherplätze und die Sicherung in eine Datei.',
+  h9:'Tasten: Das Mausrad zoomt, die Leertaste zentriert, V öffnet die Forschung, U verbessert den gewählten Knoten, F ist Vollbild, M Geräusche, H Musik und Strg+S speichert das Spiel.',
+  credit:'Musik: „The Last Ascent“, erstellt mit Gemini.',
+  saveT:'Speichern',saveP:'Das Spiel speichert sich alle 10 Sekunden und beim Schließen selbst. Zuletzt:',never:'noch nicht',savenow:'Jetzt speichern',
+  slots:'Speicherplätze',slot:'Platz',empty:'leer',sinfo:'{0} Knoten · Aufgabe {1}/{2}',played:'gespielt {0}',savehere:'Hier speichern',loadb:'Laden',delb:'Löschen',
+  fileT:'Sicherung in Datei',fileP:'Die Datei kannst du aufbewahren oder auf einen anderen Computer übertragen.',dl:'Sicherung herunterladen',ul:'Aus Datei laden',restart:'Ganz neu anfangen',
+  winT:'Kontakt hergestellt!',winP:'Aus den Tiefen des Alls kam eine Antwort: „Wir hören euch. Willkommen.“',winS:'Du hast {0} Theorien in {1} gesendet und insgesamt {2} ₭ verdient.',cont:'Im Labor weitermachen',
+  power:'Leistung {0} %',reward:'Belohnung {0} ₭',alldone:'Alle Aufgaben erfüllt. Das Labor gehört dir, baue weiter.',free:'gratis',
+  wire:'Kabel',flows:'Fluss',cut:'Trennen',lv:'St.',
+  rOut:'Erzeugung',rPow:'Leistung',rRec:'Rezept',rSpd:'Tempo',cyc:'Zyklen/s',rCap:'Kapazität',pcs:'Stk./s',rSent:'Gesendet',rUse:'Verbrauch',rLoad:'Auslastung',
+  stOff:'Abgeschaltet',stFull:'Der Ausgang kann nirgends hinfließen. Schließe ihn an oder beschleunige, was danach kommt.',stIn:'Eingang fehlt: {0}',stPw:'Zu wenig Energie, läuft mit {0} %',
+  up:'Verbessern',upS:'Stufe {0}: ×{0} Tempo',upG:'Stufe {0}: +{1} ⚡',maxl:'Höchste Stufe',on:'Einschalten',off:'Abschalten',cutall:'Alle Kabel trennen',sell:'Verkaufen',
+  offtxt:'aus',gives:'liefert Energie',away:'Während du weg warst ({0}): +{1} ₭, +{2} 🔬',bSave:'Speichern',
+  langT:'Sprache und Stimme',langP:'Die Stimme liest Aufgaben, Knotenbeschreibungen, Forschung und Hilfe in der gewählten Sprache vor. Zahlen und Statuswerte liest sie nicht.',voice:'Stimme',
+  vsrc1:'Stimme: ElevenLabs.',vsrc0:'Die ElevenLabs-Aufnahmen für diese Sprache wurden noch nicht erzeugt, es spricht die Browserstimme.',vtest:'Beispiel abspielen',
+  tTech:'Forschung (V)',tSave:'Speichern (Strg+S speichert sofort)',tHome:'Zentrieren (Leertaste)',tMus:'Musik (H)',tSnd:'Geräusche (M)',tFs:'Vollbild (F)',tHelp:'Hilfe',tLang:'Sprache und Stimme',
+}};
+function tx(k,...a){
+  let s=LANG!=='cs'&&TR[LANG]&&TR[LANG][k]!==undefined?TR[LANG][k]:BASE[k];
+  if(s===undefined)s=k;
+  return a.length?s.replace(/\{(\d)\}/g,(m,i)=>a[i]):s;
+}
+function setLang(l){if(LANGS[l])LANG=l;return LANG}
+// --- hlas: text se očistí od značek a symbolů a podle jeho otisku se hledá nahrávka voice/<jazyk>/<otisk>.mp3
+function vclean(s){
+  return String(s).replace(/<[^>]+>/g,' ').replace(/[^\p{L}\p{N}\s.,:;!?%+×()„“”"'–-]/gu,' ').replace(/\s+/g,' ').replace(/\s+([.,:;!?])/g,'$1').trim();
+}
+function vhash(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(16).padStart(8,'0')}
+const voiceKey=(lang,text)=>lang+'/'+vhash(vclean(text));
+const SPOKEN=['nocr','onekon','mdone','saved','savefail','imported','badfile','sfail','exported','muson','musoff','voiceon','alldone','helpT','h1','h2','h3','h4','h5','h6','h7','h8','h9','winT','winP'];
+const nodeSpeech=k=>TYPES[k].n+'. '+TYPES[k].d, techSpeech=k=>TECH[k].n+'. '+TECH[k].d;
+function speakList(){ // všechny texty, které hra v aktuálním jazyce říká nahlas
+  const a=[];
+  for(const k in TYPES)a.push(nodeSpeech(k));
+  for(const k in TECH)a.push(techSpeech(k));
+  for(const m of MISSIONS)a.push(m.t);
+  for(const k of SPOKEN)a.push(tx(k));
+  return [...new Set(a.map(vclean))];
+}
+
 /* ================= STATE ================= */
 const W=190,H=92,BASE_PW=6,OFF_MAX=4*3600,SAVE_KEY='signal-save';
 let S, dirty=true, outW={}, nodeMap={};
@@ -200,9 +422,9 @@ function inSpace(n,p){
 function buy(t,x,y){
   const T=TYPES[t];
   if(!T||!unlocked(t))return null;
-  if(T.uniq&&cnt(t)>0){toast('Kontakt stačí jeden.');return null}
+  if(T.uniq&&cnt(t)>0){toast(tx('onekon'));return null}
   const c=costNew(t);
-  if(S.cr<c){toast('Na to zatím nemáš kredity.');beep(140,.12,'square');return null}
+  if(S.cr<c){toast(tx('nocr'));beep(140,.12,'square');return null}
   S.cr-=c;
   if(x===undefined){const p=freeSpot();x=p.x;y=p.y}
   const n=addNode(t,x,y);
@@ -332,7 +554,7 @@ function checkMission(){
     const m=MISSIONS[S.mis],p=m.p();
     if(p[0]<p[1])break;
     S.cr+=m.r;S.mis++;
-    toast('✅ Úkol splněn'+(m.r?' · +'+fmt(m.r)+' ₭':''));beep(700,.08);beep(1050,.16);
+    toast('✅ '+tx('mdone')+(m.r?' · +'+fmt(m.r)+' ₭':''),tx('mdone'));beep(700,.08);beep(1050,.16);
   }
 }
 function advance(sec){
@@ -367,13 +589,13 @@ function delSlot(i){try{localStorage.removeItem(slotKey(i))}catch(e){}}
 function importSave(txt){let d;try{d=JSON.parse(txt)}catch(e){return false}if(!applySave(d))return false;S.t=Date.now();save();return true}
 
 /* ================= HELPERS ================= */
-const SUF=['k','M','mld','bil','bld','tril'];
+const dec=s=>LANG==='en'?s:s.replace('.',',');
 function fmt(x){
   if(!isFinite(x))return '∞';
   if(x<0)return '-'+fmt(-x);
-  if(x<1000)return String(x<10?+x.toFixed(2):x<100?+x.toFixed(1):Math.round(x)).replace('.',',');
-  let i=-1;while(x>=1000&&i<SUF.length-1){x/=1000;i++}
-  return (x<10?x.toFixed(2):x<100?x.toFixed(1):x.toFixed(0)).replace('.',',')+' '+SUF[i];
+  if(x<1000)return dec(String(x<10?+x.toFixed(2):x<100?+x.toFixed(1):Math.round(x)));
+  const SUF=SUFS[LANG];let i=-1;while(x>=1000&&i<SUF.length-1){x/=1000;i++}
+  return dec(x<10?x.toFixed(2):x<100?x.toFixed(1):x.toFixed(0))+' '+SUF[i];
 }
 const fmtI = x => x<1000?String(Math.floor(x)):fmt(x);
 let toast=()=>{}, beep=()=>{}, onWin=()=>{};
@@ -395,13 +617,15 @@ function initUI(){
       o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);
     }catch(e){}
   };
-  toast=txt=>{
+  toast=(txt,sp)=>{
+    if(sp===undefined&&!/\d/.test(txt))sp=txt;
+    if(sp)say(sp);
     const d=document.createElement('div');d.className='toast glass';d.textContent=txt;
     $('toasts').appendChild(d);
     while($('toasts').children.length>4)$('toasts').firstChild.remove();
     setTimeout(()=>d.remove(),3800);
   };
-  onWin=()=>{save();openModal('win')};
+  onWin=()=>{save();openModal('win');say(tx('winT'));say(tx('winP'),true)};
 
   /* ---------- geometrie ---------- */
   const outPort=n=>({x:n.x+W,y:n.y+H/2});
@@ -494,10 +718,10 @@ function initUI(){
       }
       if(tried&&!ok){
         const A=node(d.rev?hn.id:d.a),B=node(d.rev?d.b:hn.id);
-        if(!TYPES[A.t].out)toast(TYPES[A.t].n+' nemá žádný výstup.');
-        else if(!TYPES[B.t].in)toast(TYPES[B.t].n+' nemá žádný vstup.');
+        if(!TYPES[A.t].out)toast(tx('noout',TYPES[A.t].n));
+        else if(!TYPES[B.t].in)toast(tx('noin',TYPES[B.t].n));
         else if(bestPort(A.id,B.id)<0||d.rev&&TYPES[B.t].in[d.p]!=='*'&&TYPES[B.t].in[d.p]!==TYPES[A.t].out)
-          toast(TYPES[B.t].n+' nebere '+ITEMS[TYPES[A.t].out].n+'.');
+          toast(tx('notake',TYPES[B.t].n,ITEMS[TYPES[A.t].out].n));
         beep(140,.1,'square');
       }
     }else if(d.k==='node'&&!d.moved)tapSource(d.n);
@@ -528,13 +752,14 @@ function initUI(){
     if(want&&musOk&&!document.hidden){if(music.paused){const p=music.play();if(p&&p.catch)p.catch(()=>{})}}
     else if(!music.paused)music.pause();
   }
-  function toggleMusic(){S.mus=S.mus===false;musOk=true;syncMusic();toast(S.mus?'🎵 Hudba zapnuta':'🎵 Hudba vypnuta')}
-  window.addEventListener('pointerdown',()=>{if(!musOk){musOk=true;syncMusic()}},true);
+  function toggleMusic(){S.mus=S.mus===false;musOk=true;syncMusic();toast('🎵 '+tx(S.mus?'muson':'musoff'))}
+  function firstTouch(){if(musOk)return;musOk=true;syncMusic();if(!vq.length&&!modal)sayMission();else vnext()}
+  window.addEventListener('pointerdown',firstTouch,true);
   window.addEventListener('keydown',e=>{
-    if(!musOk){musOk=true;syncMusic()}
+    firstTouch();
     if(e.key==='Escape'&&modal&&modal!=='win'){closeModal();return}
     const k=e.key.toLowerCase();
-    if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();toast(save()?'💾 Hra uložena':'⚠ Uložení se nepovedlo');if(modal==='save')renderModal();return}
+    if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();toast(save()?'💾 '+tx('saved'):'⚠ '+tx('savefail'));if(modal==='save')renderModal();return}
     if(modal||e.ctrlKey||e.metaKey||e.altKey)return;
     if(k==='f')fullscreen();
     else if(k==='m')sound();
@@ -546,11 +771,12 @@ function initUI(){
   });
   $('bTech').onclick=()=>openModal('tech');
   $('bHelp').onclick=()=>openModal('help');
+  $('bLang').onclick=()=>openModal('lang');
   $('bSave').onclick=()=>{save();openModal('save')};
   $('fImp').onchange=e=>{
     const f=e.target.files&&e.target.files[0];if(!f)return;
     const rd=new FileReader();
-    rd.onload=()=>{if(importSave(String(rd.result))){closeModal();toast('📂 Hra načtena ze souboru')}else toast('⚠ Tenhle soubor není uložená hra Signál.')};
+    rd.onload=()=>{if(importSave(String(rd.result))){closeModal();toast('📂 '+tx('imported'))}else toast('⚠ '+tx('badfile'))};
     rd.readAsText(f);e.target.value='';
   };
   $('bHome').onclick=home;$('bFs').onclick=fullscreen;$('bSnd').onclick=sound;$('bMus').onclick=toggleMusic;
@@ -572,88 +798,93 @@ function initUI(){
     const b=e.target.closest('[data-a]');if(!b)return;
     const a=b.dataset.a;
     if(a==='close')closeModal();
-    else if(a==='tech'){research(b.dataset.k);renderModal()}
-    else if(a==='reset'){if(confirm('Opravdu smazat celý postup a začít znovu? Ruční pozice zůstanou.')){newGame();save();home();closeModal()}}
-    else if(a==='savenow'){toast(save()?'💾 Hra uložena':'⚠ Uložení se nepovedlo');renderModal()}
-    else if(a==='ssave'){const i=+b.dataset.i;if(!slotInfo(i)||confirm('Přepsat pozici '+i+' aktuální hrou?')){toast(saveSlot(i)?'💾 Uloženo do pozice '+i:'⚠ Uložení se nepovedlo');renderModal()}}
-    else if(a==='sload'){const i=+b.dataset.i;if(confirm('Načíst pozici '+i+'? Aktuální hra se jí přepíše.')){if(loadSlot(i)){closeModal();toast('📂 Načtena pozice '+i)}else toast('⚠ Pozici se nepovedlo načíst.')}}
-    else if(a==='sdel'){const i=+b.dataset.i;if(confirm('Smazat pozici '+i+'?')){delSlot(i);renderModal()}}
+    else if(a==='tech'){if(research(b.dataset.k))say(techSpeech(b.dataset.k));renderModal()}
+    else if(a==='lang')chooseLang(b.dataset.k);
+    else if(a==='voice'){vOn=!vOn;try{localStorage.setItem('signal-voice',vOn?'1':'0')}catch(e){}if(vOn)say(tx('voiceon'));else vstop();renderModal()}
+    else if(a==='vtest'){const on=vOn;vOn=true;say(tx('helpT'));say(tx('h1'),true);vOn=on}
+    else if(a==='reset'){if(confirm(tx('creset'))){newGame();save();home();closeModal()}}
+    else if(a==='savenow'){toast(save()?'💾 '+tx('saved'):'⚠ '+tx('savefail'));renderModal()}
+    else if(a==='ssave'){const i=+b.dataset.i;if(!slotInfo(i)||confirm(tx('cover',i))){toast(saveSlot(i)?'💾 '+tx('ssaved',i):'⚠ '+tx('savefail'),tx('saved'));renderModal()}}
+    else if(a==='sload'){const i=+b.dataset.i;if(confirm(tx('cload',i))){if(loadSlot(i)){closeModal();toast('📂 '+tx('sloaded',i))}else toast('⚠ '+tx('sfail'))}}
+    else if(a==='sdel'){const i=+b.dataset.i;if(confirm(tx('cdel',i))){delSlot(i);renderModal()}}
     else if(a==='export'){
       const d=new Date(),a2=document.createElement('a');
       a2.href=URL.createObjectURL(new Blob([serialize()],{type:'application/json'}));
       a2.download='signal-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
-      a2.click();setTimeout(()=>URL.revokeObjectURL(a2.href),5000);toast('⬇ Záloha stažena');
+      a2.click();setTimeout(()=>URL.revokeObjectURL(a2.href),5000);toast('⬇ '+tx('exported'));
     }
     else if(a==='import')$('fImp').click();
   });
 
   /* ---------- panely ---------- */
-  function openModal(m){modal=m;lastHtml.delete($('modalBox'));$('modal').classList.remove('hid');renderModal()}
-  function closeModal(){modal=null;$('modal').classList.add('hid')}
+  function openModal(m){
+    modal=m;lastHtml.delete($('modalBox'));$('modal').classList.remove('hid');renderModal();
+    if(m==='help'){say(tx('helpT'));for(let i=1;i<=9;i++)say(tx('h'+i),true)}
+  }
+  function closeModal(){if(modal==='help'||modal==='win')vstop();modal=null;$('modal').classList.add('hid')}
   function renderModal(){
     if(!modal)return;
     let h='';
+    const foot=x=>'<div class="mfoot">'+(x||'')+'<button data-a="close">'+tx('close')+'</button></div>';
+    const dur=s=>{const m=Math.floor((s||0)/60);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
     if(modal==='tech'){
-      h='<h2>🔬 Výzkum <small style="font-weight:400;color:#8fa0c4;font-size:14px">máš '+fmtI(S.rp)+' poznání</small></h2><div class="tgrid">';
+      h='<h2>🔬 '+tx('research')+' <small style="font-weight:400;color:#8fa0c4;font-size:14px">'+tx('have',fmtI(S.rp))+'</small></h2><div class="tgrid">';
       for(const k in TECH){
         const T=TECH[k],l=tl(k),mx=T.max||1,done=l>=mx,lock=T.req&&!tl(T.req),c=techCost(k);
         h+='<div class="tech'+(done?' done':lock?' lock':'')+'"><b>'+T.n+(mx>1?' <small>'+l+'/'+mx+'</small>':'')+'</b><span>'+T.d+'</span>'+
-          (done?'<i>✔ hotovo</i>':lock?'<i>🔒 nejdřív '+TECH[T.req].n+'</i>':'<button class="pri'+(S.rp<c?' dis':'')+'" data-a="tech" data-k="'+k+'">Vyzkoumat · '+fmt(c)+' 🔬</button>')+'</div>';
+          (done?'<i>✔ '+tx('tdone')+'</i>':lock?'<i>🔒 '+tx('tlock',TECH[T.req].n)+'</i>':'<button class="pri'+(S.rp<c?' dis':'')+'" data-a="tech" data-k="'+k+'">'+tx('tbuy')+' · '+fmt(c)+' 🔬</button>')+'</div>';
       }
-      h+='</div><div class="mfoot"><button data-a="close">Zavřít</button></div>';
+      h+='</div>'+foot();
     }else if(modal==='help'){
-      h='<h2>📡 Signál – jak se hraje</h2><ul>'+
-      '<li><b>Uzly</b> kupuješ na spodní liště. Objeví se uprostřed obrazovky, tažením je přesuneš.</li>'+
-      '<li><b>Dráty</b>: táhni z pravého kolečka (výstup) do levého kolečka (vstup) jiného uzlu. Jeden výstup může vést do více uzlů, dělí se rovným dílem.</li>'+
-      '<li><b>Odpojení</b>: chyť drát za konec u vstupu a pusť ho do prázdna, nebo na něj klepni a zvol Odpojit (pravé tlačítko myši ho smaže hned).</li>'+
-      '<li><b>Archiv</b> mění všechno na kredity ₭, <b>Laboratoř</b> na poznání 🔬 pro výzkum.</li>'+
-      '<li><b>Energie ⚡</b>: když spotřeba přesáhne výrobu, všechno zpomalí. Stav panely, nebo uzly vypínej.</li>'+
-      '<li><b>Vylepšení</b>: klepni na uzel a vylepši ho. Úroveň 2 je dvakrát rychlejší, úroveň 3 třikrát…</li>'+
-      '<li>Proužek dole na uzlu ukazuje vytížení. Oranžová tečka = výstup nemá kam téct, žlutá = chybí vstup.</li>'+
-      '<li>Hra běží i když je zavřená (nejvýš 4 hodiny) a sama se ukládá. Tlačítkem 💾 Uložit otevřeš ruční pozice a zálohu do souboru, Ctrl+S uloží hned.</li>'+
-      '<li>Klávesy: kolečko = přiblížení, mezerník = vycentrovat, V = výzkum, U = vylepšit vybraný, F = celá obrazovka, M = zvuky, H = hudba.</li></ul>'+
-      '<p style="font-size:12px;color:#8fa0c4">🎵 Hudba: „The Last Ascent“, vytvořeno v Gemini.</p>'+
-      '<div class="mfoot"><button data-a="close">Zavřít</button></div>';
+      h='<h2>📡 '+tx('helpT')+'</h2><ul>';
+      for(let i=1;i<=9;i++)h+='<li>'+tx('h'+i)+'</li>';
+      h+='</ul><p style="font-size:12px;color:#8fa0c4">🎵 '+tx('credit')+(vman.size?' 🗣 '+tx('vsrc1'):'')+'</p>'+foot();
     }else if(modal==='save'){
-      const tm=t=>{const d=new Date(t);return d.toLocaleDateString('cs-CZ')+' '+d.toLocaleTimeString('cs-CZ')};
-      const pl=s=>{const m=Math.floor((s||0)/60);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
-      h='<h2>💾 Uložení hry</h2><p>Hra se ukládá sama každých 10 sekund a při zavření. Naposledy: <b>'+(R.saved?new Date(R.saved).toLocaleTimeString('cs-CZ'):'zatím ne')+'</b></p>'+
-        '<p><button class="pri" data-a="savenow">💾 Uložit teď</button></p><h3>Ruční pozice</h3><div class="tgrid">';
+      const tm=x=>{const d=new Date(x);return d.toLocaleDateString(LOCALE[LANG])+' '+d.toLocaleTimeString(LOCALE[LANG])};
+      h='<h2>💾 '+tx('saveT')+'</h2><p>'+tx('saveP')+' <b>'+(R.saved?new Date(R.saved).toLocaleTimeString(LOCALE[LANG]):tx('never'))+'</b></p>'+
+        '<p><button class="pri" data-a="savenow">💾 '+tx('savenow')+'</button></p><h3>'+tx('slots')+'</h3><div class="tgrid">';
       for(let i=1;i<=3;i++){
         const f=slotInfo(i);
-        h+='<div class="tech"><b>Pozice '+i+(f&&f.won?' 👽':'')+'</b><span>'+(f?tm(f.t)+'<br>₭ '+fmtI(f.cr)+' · '+f.n+' uzlů · úkol '+Math.min(f.mis+1,MISSIONS.length)+'/'+MISSIONS.length+'<br>odehráno '+pl(f.play):'prázdná')+'</span>'+
-          '<button data-a="ssave" data-i="'+i+'">Uložit sem</button>'+(f?'<button class="pri" data-a="sload" data-i="'+i+'">Načíst</button><button class="warn" data-a="sdel" data-i="'+i+'">Smazat</button>':'')+'</div>';
+        h+='<div class="tech"><b>'+tx('slot')+' '+i+(f&&f.won?' 👽':'')+'</b><span>'+(f?tm(f.t)+'<br>₭ '+fmtI(f.cr)+' · '+tx('sinfo',f.n,Math.min(f.mis+1,MISSIONS.length),MISSIONS.length)+'<br>'+tx('played',dur(f.play)):tx('empty'))+'</span>'+
+          '<button data-a="ssave" data-i="'+i+'">'+tx('savehere')+'</button>'+(f?'<button class="pri" data-a="sload" data-i="'+i+'">'+tx('loadb')+'</button><button class="warn" data-a="sdel" data-i="'+i+'">'+tx('delb')+'</button>':'')+'</div>';
       }
-      h+='</div><h3>Záloha do souboru</h3><p>Soubor si můžeš schovat nebo přenést na jiný počítač.</p>'+
-        '<p><button data-a="export">⬇ Stáhnout zálohu</button> <button data-a="import">📂 Načíst ze souboru</button></p>'+
-        '<div class="mfoot"><button class="warn" data-a="reset">Začít úplně znovu</button><button data-a="close">Zavřít</button></div>';
+      h+='</div><h3>'+tx('fileT')+'</h3><p>'+tx('fileP')+'</p>'+
+        '<p><button data-a="export">⬇ '+tx('dl')+'</button> <button data-a="import">📂 '+tx('ul')+'</button></p>'+
+        foot('<button class="warn" data-a="reset">'+tx('restart')+'</button>');
+    }else if(modal==='lang'){
+      h='<h2>🌐 '+tx('langT')+'</h2><p>';
+      for(const l in LANGS)h+='<button class="'+(l===LANG?'pri':'')+'" data-a="lang" data-k="'+l+'">'+LANGS[l]+'</button> ';
+      h+='</p><h3>🗣 '+tx('voice')+'</h3><p>'+tx('langP')+'</p>'+
+        '<p><button class="'+(vOn?'pri':'')+'" data-a="voice">🗣 '+tx(vOn?'voiceon':'voiceoff')+'</button> <button data-a="vtest">▶ '+tx('vtest')+'</button></p>'+
+        '<p style="font-size:12px;color:#8fa0c4">'+tx(vHas()?'vsrc1':'vsrc0')+'</p>'+foot();
     }else if(modal==='win'){
-      const m=Math.floor(S.play/60);
-      h='<h2>👽 Kontakt navázán!</h2><p>Z hlubin vesmíru přišla odpověď: <b>„Slyšíme vás. Vítejte.“</b></p>'+
-      '<p>Odeslal jsi '+GOAL+' teorií za '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min')+' a vydělal celkem '+fmt(S.earned)+' ₭.</p>'+
-      '<div class="mfoot"><button class="pri" data-a="close">Pokračovat v laboratoři</button></div>';
+      h='<h2>👽 '+tx('winT')+'</h2><p><b>'+tx('winP')+'</b></p><p>'+tx('winS',GOAL,dur(S.play),fmt(S.earned))+'</p>'+
+      '<div class="mfoot"><button class="pri" data-a="close">'+tx('cont')+'</button></div>';
     }
     setH($('modalBox'),h);
   }
+  let lastMis=null,lastSelId=null,lastSaidType=null;
+  function sayMission(){say(S.mis<MISSIONS.length?MISSIONS[S.mis].t:tx('alldone'),true)}
   function uiTick(){
     setH($('hCr'),'₭ '+fmtI(S.cr)+'<small>+'+fmt(R.crRate)+'/s</small>');
     setH($('hRp'),'🔬 '+fmtI(S.rp)+'<small>+'+fmt(R.rpRate)+'/s</small>');
-    setH($('hPw'),'⚡ '+fmt(R.dem)+' / '+fmt(R.sup)+(R.sat<1?'<small>výkon '+Math.round(R.sat*100)+' %</small>':''));
+    setH($('hPw'),'⚡ '+fmt(R.dem)+' / '+fmt(R.sup)+(R.sat<1?'<small>'+tx('power',Math.round(R.sat*100))+'</small>':''));
     $('hPw').classList.toggle('bad',R.sat<1);
     let can=false;for(const k in TECH){const T=TECH[k];if(tl(k)<(T.max||1)&&!(T.req&&!tl(T.req))&&S.rp>=techCost(k)){can=true;break}}
     $('bTech').classList.toggle('glow',can);
     // úkol
     if(S.mis<MISSIONS.length){
       const m=MISSIONS[S.mis],p=m.p(),big=p[1]>1;
-      setH($('mission'),'🎯 '+m.t+(big?' <b>'+fmtI(Math.min(p[0],p[1]))+' / '+fmt(p[1])+'</b>':'')+(m.r?' <span class="rw">odměna '+fmt(m.r)+' ₭</span>':'')+
+      setH($('mission'),'🎯 '+m.t+(big?' <b>'+fmtI(Math.min(p[0],p[1]))+' / '+fmt(p[1])+'</b>':'')+(m.r?' <span class="rw">'+tx('reward',fmt(m.r))+'</span>':'')+
         (big?'<div class="bar"><i style="width:'+Math.min(100,p[0]/p[1]*100).toFixed(1)+'%"></i></div>':''));
-    }else setH($('mission'),'🏆 Všechny úkoly splněny. Laboratoř je tvoje, stav dál.');
+    }else setH($('mission'),'🏆 '+tx('alldone'));
+    if(S.mis!==lastMis){if(lastMis!==null)sayMission();lastMis=S.mis}
     // lišta
     let h='';
-    for(const t in TYPES){
-      if(!unlocked(t))continue;
-      const T=TYPES[t],c=costNew(t),no=S.cr<c||(T.uniq&&cnt(t)>0);
-      h+='<div class="card'+(no?' dis':'')+'" data-buy="'+t+'" title="'+T.d+'" style="border-top-color:'+CAT[T.cat]+'"><img class="ic" src="'+iconURL[t]+'" alt="" draggable="false"><div class="nm">'+T.n+'</div><div class="rc">'+T.r+'</div><div class="cs">'+(c?fmt(c)+' ₭':'zdarma')+'</div></div>';
+    for(const k in TYPES){
+      if(!unlocked(k))continue;
+      const T=TYPES[k],c=costNew(k),no=S.cr<c||(T.uniq&&cnt(k)>0);
+      h+='<div class="card'+(no?' dis':'')+'" data-buy="'+k+'" title="'+T.d+'" style="border-top-color:'+CAT[T.cat]+'"><img class="ic" src="'+iconURL[k]+'" alt="" draggable="false"><div class="nm">'+T.n+'</div><div class="rc">'+T.r+'</div><div class="cs">'+(c?fmt(c)+' ₭':tx('free'))+'</div></div>';
     }
     setH($('palette'),h);
     // panel výběru
@@ -661,35 +892,37 @@ function initUI(){
     if(sel&&sel.k==='n'&&!node(sel.id))sel=null;
     if(sel&&sel.k==='w'&&S.wires.indexOf(sel.w)<0)sel=null;
     pn.classList.toggle('hid',!sel);
+    if(!sel||sel.k!=='n')lastSelId=null;
     if(sel&&sel.k==='w'){
       const A=node(sel.w.a),B=node(sel.w.b),it=ITEMS[TYPES[A.t].out];
-      setH($('pHead'),'<h3>Drát</h3><p>'+TYPES[A.t].n+' → '+TYPES[B.t].n+'</p>');
-      setH($('pStat'),row('Teče',fmt(sel.w._flow||0)+' '+it.n+'/s'));
-      setH($('pBtn'),'<button class="warn" data-a="cut">✂ Odpojit</button>');
+      setH($('pHead'),'<h3>'+tx('wire')+'</h3><p>'+TYPES[A.t].n+' → '+TYPES[B.t].n+'</p>');
+      setH($('pStat'),row(tx('flows'),fmt(sel.w._flow||0)+' '+it.n+'/s'));
+      setH($('pBtn'),'<button class="warn" data-a="cut">✂ '+tx('cut')+'</button>');
     }else if(sel){
       const n=node(sel.id),T=TYPES[n.t];
-      setH($('pHead'),'<h3><img src="'+iconURL[n.t]+'" alt="">'+T.n+' <small>úr. '+n.l+'</small></h3><p>'+T.d+'</p>');
+      if(sel.id!==lastSelId){lastSelId=sel.id;if(n.t!==lastSaidType){lastSaidType=n.t;say(nodeSpeech(n.t))}}
+      setH($('pHead'),'<h3><img src="'+iconURL[n.t]+'" alt="">'+T.n+' <small>'+tx('lv')+' '+n.l+'</small></h3><p>'+T.d+'</p>');
       let s='';
-      if(T.gen)s+=row('Výroba','+'+fmt(T.gen*n.l)+' ⚡');
+      if(T.gen)s+=row(tx('rOut'),'+'+fmt(T.gen*n.l)+' ⚡');
       else{
-        if(T.cat==='src')s+=row('Výkon',fmt(rateOf(n)*T.q)+' '+ITEMS[T.out].n+'/s');
-        else if(T.need)s+=row('Recept',T.r)+row('Rychlost',fmt(rateOf(n))+' cyklů/s');
-        else s+=row('Kapacita',fmt(rateOf(n))+' ks/s');
-        if(n.t==='kon')s+=row('Odesláno',fmtI(Math.min(S.sent,GOAL))+' / '+GOAL);
-        s+=row('Spotřeba',fmt(pwOf(n))+' ⚡')+row('Vytížení',Math.round((n._eff||0)*100)+' %');
+        if(T.cat==='src')s+=row(tx('rPow'),fmt(rateOf(n)*T.q)+' '+ITEMS[T.out].n+'/s');
+        else if(T.need)s+=row(tx('rRec'),T.r)+row(tx('rSpd'),fmt(rateOf(n))+' '+tx('cyc'));
+        else s+=row(tx('rCap'),fmt(rateOf(n))+' '+tx('pcs'));
+        if(n.t==='kon')s+=row(tx('rSent'),fmtI(Math.min(S.sent,GOAL))+' / '+GOAL);
+        s+=row(tx('rUse'),fmt(pwOf(n))+' ⚡')+row(tx('rLoad'),Math.round((n._eff||0)*100)+' %');
         const st=n._st||'';
-        if(st==='off')s+='<div class="st">⏸ Vypnuto</div>';
-        else if(st==='full')s+='<div class="st">🟠 Výstup nemá kam téct. Zapoj ho, nebo zrychli to, co je za ním.</div>';
-        else if(st.startsWith('in'))s+='<div class="st">🟡 Chybí vstup: '+ITEMS[T.in[+st.slice(2)]].n+'</div>';
-        else if(R.sat<1)s+='<div class="st">⚡ Málo energie, běží na '+Math.round(R.sat*100)+' %</div>';
+        if(st==='off')s+='<div class="st">⏸ '+tx('stOff')+'</div>';
+        else if(st==='full')s+='<div class="st">🟠 '+tx('stFull')+'</div>';
+        else if(st.startsWith('in'))s+='<div class="st">🟡 '+tx('stIn',ITEMS[T.in[+st.slice(2)]].n)+'</div>';
+        else if(R.sat<1)s+='<div class="st">⚡ '+tx('stPw',Math.round(R.sat*100))+'</div>';
       }
       setH($('pStat'),s);
       let b='';
-      if(n.l<maxLvl()){const c=costUp(n);b+='<button class="pri'+(S.cr<c?' dis':'')+'" data-a="up">⬆ Vylepšit · '+fmt(c)+' ₭<small>úroveň '+(n.l+1)+': '+(T.gen?'+'+fmt(T.gen*(n.l+1))+' ⚡':'×'+(n.l+1)+' rychlost')+'</small></button>'}
-      else b+='<button class="dis">Nejvyšší úroveň</button>';
-      if(!T.gen)b+='<button data-a="off">'+(n.off?'▶ Zapnout':'⏸ Vypnout')+'</button>';
-      if(S.wires.some(w=>w.a===n.id||w.b===n.id))b+='<button data-a="cutall">✂ Odpojit všechny dráty</button>';
-      b+='<button class="warn" data-a="sell">Prodat · +'+fmt(refund(n))+' ₭</button>';
+      if(n.l<maxLvl()){const c=costUp(n);b+='<button class="pri'+(S.cr<c?' dis':'')+'" data-a="up">⬆ '+tx('up')+' · '+fmt(c)+' ₭<small>'+(T.gen?tx('upG',n.l+1,fmt(T.gen*(n.l+1))):tx('upS',n.l+1))+'</small></button>'}
+      else b+='<button class="dis">'+tx('maxl')+'</button>';
+      if(!T.gen)b+='<button data-a="off">'+(n.off?'▶ '+tx('on'):'⏸ '+tx('off'))+'</button>';
+      if(S.wires.some(w=>w.a===n.id||w.b===n.id))b+='<button data-a="cutall">✂ '+tx('cutall')+'</button>';
+      b+='<button class="warn" data-a="sell">'+tx('sell')+' · +'+fmt(refund(n))+' ₭</button>';
       setH($('pBtn'),b);
     }
     if(modal==='tech')renderModal();
@@ -701,6 +934,51 @@ function initUI(){
     }
   }
   const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+
+  /* ---------- hlas ---------- */
+  // Přednost mají nahrávky ElevenLabs (voice/manifest.json, vyrábí je dev/voice.js); kde nahrávka chybí, mluví hlas prohlížeče.
+  let vman=new Set(),vq=[],vcur=null,vbusy=false,vid=0,vOn=true;
+  try{vOn=localStorage.getItem('signal-voice')!=='0'}catch(e){}
+  try{fetch('voice/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{vman=new Set(a)}).catch(()=>{})}catch(e){}
+  const vHas=()=>{for(const k of vman)if(k.startsWith(LANG+'/'))return true;return false};
+  const duck=()=>{music.volume=(vcur||vbusy)?.1:.35};
+  function vstop(){
+    vq=[];vid++;
+    if(vcur){try{vcur.pause()}catch(e){}vcur=null}
+    vbusy=false;
+    try{if(window.speechSynthesis)window.speechSynthesis.cancel()}catch(e){}
+    duck();
+  }
+  function say(text,queue){
+    if(!vOn)return;
+    const c=vclean(text);if(!c)return;
+    if(!queue)vstop();
+    vq.push(c);vnext();
+  }
+  function vnext(){
+    while(!vcur&&!vbusy&&musOk&&vq.length){
+      const c=vq.shift(),key=voiceKey(LANG,c),id=++vid;
+      const done=()=>{if(id!==vid)return;vcur=null;vbusy=false;vnext()};
+      if(vman.has(key)){
+        const a=new Audio('voice/'+key+'.mp3');vcur=a;a.onended=done;a.onerror=done;
+        const p=a.play();if(p&&p.catch)p.catch(done);
+      }else if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+        const u=new window.SpeechSynthesisUtterance(c);u.lang=LOCALE[LANG];u.onend=done;u.onerror=done;
+        vbusy=true;window.speechSynthesis.speak(u);
+      }
+    }
+    duck();
+  }
+  function applyLang(){
+    document.documentElement.lang=LANG;
+    $('bTech').textContent='🔬 '+tx('research');$('bSave').textContent='💾 '+tx('bSave');
+    for(const [id,k] of [['bTech','tTech'],['bSave','tSave'],['bHome','tHome'],['bMus','tMus'],['bSnd','tSnd'],['bFs','tFs'],['bHelp','tHelp'],['bLang','tLang']])$(id).title=tx(k);
+  }
+  function chooseLang(l){
+    setLang(l);try{localStorage.setItem('signal-lang',LANG)}catch(e){}
+    applyLang();uiTick();renderModal();
+    vstop();lastSaidType=null;sayMission();
+  }
 
   /* ---------- kreslení ---------- */
   const P=Math.PI,FONT='system-ui,"Segoe UI",Roboto,sans-serif';
@@ -897,16 +1175,16 @@ function initUI(){
         ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';
         ctx.font='600 13.5px '+FONT;ctx.fillText(T.n,x+11,y+14,W-66);
         ctx.fillStyle='rgba(0,0,0,.32)';rr(x+W-49,y+5,42,16,8);ctx.fill();
-        ctx.textAlign='center';ctx.font='600 11px '+FONT;ctx.fillStyle='#fff';ctx.fillText('úr. '+n.l,x+W-28,y+13.5);
+        ctx.textAlign='center';ctx.font='600 11px '+FONT;ctx.fillStyle='#fff';ctx.fillText(tx('lv')+' '+n.l,x+W-28,y+13.5);
         ctx.textAlign='left';ctx.font='700 15px '+FONT;
         let txt,tc='#e8eefc';
-        if(n.off){txt='vypnuto';tc='#8fa0c4'}
+        if(n.off){txt=tx('offtxt');tc='#8fa0c4'}
         else if(T.gen){txt='+'+fmt(T.gen*n.l)+' ⚡';tc='#ffd84d'}
         else if(n.t==='kon'){txt=fmtI(Math.min(S.sent,GOAL))+' / '+GOAL;tc='#ff9ccb'}
         else if(T.out){txt=fmt(rateOf(n)*T.q*(n._eff||0)*R.sat)+' '+ITEMS[T.out].n+'/s';tc=ITEMS[T.out].c}
-        else{txt=fmt(rateOf(n)*(n._eff||0)*R.sat)+' ks/s'}
+        else{txt=fmt(rateOf(n)*(n._eff||0)*R.sat)+' '+tx('pcs')}
         ctx.fillStyle=tc;ctx.fillText(txt,x+71,y+46,W-82);
-        ctx.font='11px '+FONT;ctx.fillStyle='#93a4c8';ctx.fillText(T.gen?'dodává energii':T.r,x+71,y+63,W-82);
+        ctx.font='11px '+FONT;ctx.fillStyle='#93a4c8';ctx.fillText(T.gen?tx('gives'):T.r,x+71,y+63,W-82);
       }
       if(!T.gen){
         const bw=W-85;
@@ -945,7 +1223,7 @@ function initUI(){
   let last=performance.now(),uiAcc=1,saveAcc=0;
   function away(sec){
     const c0=S.earned,r0=S.rpTot;advance(sec);
-    if(sec>=60)toast('Zatímco jsi byl pryč ('+(sec>=3600?(sec/3600).toFixed(1).replace('.',',')+' h':Math.round(sec/60)+' min')+'): +'+fmt(S.earned-c0)+' ₭, +'+fmt(S.rpTot-r0)+' 🔬');
+    if(sec>=60)toast(tx('away',sec>=3600?dec((sec/3600).toFixed(1))+' h':Math.round(sec/60)+' min',fmt(S.earned-c0),fmt(S.rpTot-r0)));
   }
   function frame(now){
     let dt=(now-last)/1000;last=now;
@@ -959,17 +1237,20 @@ function initUI(){
   window.addEventListener('beforeunload',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();syncMusic()});
 
+  let l0=null;try{l0=localStorage.getItem('signal-lang')}catch(e){}
+  if(!l0){const nl=String(typeof navigator!=='undefined'&&navigator.language||'cs').slice(0,2).toLowerCase();l0=nl==='sk'?'cs':LANGS[nl]?nl:'en'}
+  setLang(l0);applyLang();
   const had=load();
   if(!had)newGame();
   $('bSnd').textContent=S.mute?'🔇':'🔊';
   draw(0,0);
-  if(had){const off=(Date.now()-S.t)/1000;if(off>5)away(Math.min(off,OFF_MAX));if(S.won)S.won=true}
+  if(had){const off=(Date.now()-S.t)/1000;if(off>5)away(Math.min(off,OFF_MAX));}
   else{home();openModal('help')}
   requestAnimationFrame(frame);
 }
 
 if(!TEST)initUI();
-window.G={get S(){return S},R,serialize,saveSlot,loadSlot,slotInfo,delSlot,importSave,TYPES,TECH,ITEMS,MISSIONS,newGame,addNode,buy,connect,bestPort,unwire,upgrade,sell,research,tapSource,step,advance,save,load,costNew,costUp,rateOf,pwOf,node,fmt};
+window.G={get S(){return S},R,serialize,saveSlot,loadSlot,slotInfo,delSlot,importSave,TYPES,TECH,ITEMS,MISSIONS,LANGS,BASE,TR,SPOKEN,t:tx,setLang,vclean,voiceKey,speakList,recipe,newGame,addNode,buy,connect,bestPort,unwire,upgrade,sell,research,tapSource,step,advance,save,load,costNew,costUp,rateOf,pwOf,node,fmt};
 </script>
 </body>
 </html>

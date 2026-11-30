@@ -10,8 +10,10 @@ const el=id=>els[id]=els[id]||{id,innerHTML:'',textContent:'',style:{},dataset:{
 let raf=null,now=0;const store={};
 const window={addEventListener(t,f){handlers['win:'+t]=f},devicePixelRatio:1.5};
 const audio={paused:true,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
-const ctx={Audio:function(){return audio},window,console,Date,Math,JSON,setTimeout:()=>0,confirm:()=>true,
-  document:{getElementById:el,createElement:()=>el('tmp'+Math.random()),addEventListener(){},hidden:false},
+const spoken=[];const mkAudio=function(src){if(src&&String(src).startsWith('voice/')){spoken.push(src);return {play(){return Promise.resolve()},pause(){}}}return audio};
+window.speechSynthesis={speak(u){spoken.push(u.lang+':'+u.text);},cancel(){}};window.SpeechSynthesisUtterance=function(x){this.text=x};
+const ctx={Audio:mkAudio,fetch:()=>Promise.reject(new Error('offline')),window,console,Date,Math,JSON,setTimeout:()=>0,confirm:()=>true,
+  document:{documentElement:{},getElementById:el,createElement:()=>el('tmp'+Math.random()),addEventListener(){},hidden:false},
   performance:{now:()=>now},requestAnimationFrame:f=>{raf=f},
   localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v},removeItem:k=>{delete store[k]}}};
 vm.createContext(ctx);vm.runInContext(src,ctx);
@@ -50,6 +52,16 @@ handlers['win:keydown']({key:'s',ctrlKey:true,preventDefault(){}});
 S=G.S;if(audio.paused)throw new Error('hudba po prvním klepnutí nehraje');
 els.bMus.onclick();frames(6);if(!audio.paused||S.mus!==false)throw new Error('hudba nejde vypnout');
 els.bMus.onclick();frames(6);if(audio.paused)throw new Error('hudba nejde zapnout');
+els.bLang.onclick();frames(3);
+if(!els.modalBox.innerHTML.includes('Deutsch'))throw new Error('okno jazyka se nevykreslilo');
+clk({a:'lang',k:'en'});frames(6);
+if(!els.palette.innerHTML.includes('Antenna')||!els.bTech.textContent.includes('Research')||!els.mission.innerHTML.match(/[A-Za-z]{4}/))throw new Error('přepnutí do angličtiny');
+if(!spoken.some(x=>x.startsWith('en-US:')))throw new Error('hlas nemluví anglicky');
+clk({a:'voice'});const n0=spoken.length;clk({a:'lang',k:'de'});frames(6);
+if(spoken.length!==n0)throw new Error('vypnutý hlas mluví');
+if(!els.palette.innerHTML.includes('Antenne'))throw new Error('přepnutí do němčiny');
+clk({a:'voice'});clk({a:'lang',k:'cs'});frames(6);clk({a:'close'});
+if(!spoken.some(x=>x.startsWith('cs-CZ:')))throw new Error('hlas nemluví česky');
 els.bHelp.onclick();frames(3);els.bHome.onclick();els.bSnd.onclick();
 handlers['cv:wheel'](ev(600,300,{deltaY:-200}));
 handlers['win:keydown']({key:'Escape'});handlers['win:keydown']({key:' ',preventDefault(){}});
@@ -62,4 +74,4 @@ handlers['cv:pointermove'](ev(350,350,{pointerId:6,pointerType:'touch'}));
 handlers['cv:pointerup'](ev(350,350,{pointerId:6}));handlers['cv:pointerup'](ev(100,100,{pointerId:5}));
 S.sent=199.99;for(const n of S.nodes)n.off=false;
 now+=5000;frames(200);
-console.log('UI kouřový test prošel · uzlů',S.nodes.length,'· drátů',S.wires.length,'· zoom',S.view.z.toFixed(2));
+console.log('vět řečeno:',spoken.length);console.log('UI kouřový test prošel · uzlů',S.nodes.length,'· drátů',S.wires.length,'· zoom',S.view.z.toFixed(2));

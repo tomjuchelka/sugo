@@ -89,4 +89,21 @@ G.delSlot(1);ok(G.slotInfo(1)===null,'smazání pozice');
 G.newGame();ok(G.importSave(txt)&&G.S.nodes.length===3,'import ze souboru');
 ok(!G.importSave('nesmysl')&&!G.importSave('{"a":1}')&&G.S.nodes.length===3,'špatný soubor hru nerozbije');
 S=G.S;
+// jazyky a hlas
+for(const l of Object.keys(G.LANGS)){
+  if(l==='cs')continue;
+  const miss=Object.keys(G.BASE).filter(k=>G.TR[l][k]===undefined),extra=Object.keys(G.TR[l]).filter(k=>G.BASE[k]===undefined);
+  ok(!miss.length&&!extra.length,'překlad '+l+' je úplný'+(miss.length?' – chybí '+miss.join(','):'')+(extra.length?' – navíc '+extra.join(','):''));
+  const ph=k=>(String(G.BASE[k]).match(/\{\d\}/g)||[]).sort().join()===(String(G.TR[l][k]).match(/\{\d\}/g)||[]).sort().join();
+  ok(Object.keys(G.BASE).every(ph),'překlad '+l+' má stejné zástupné znaky');
+}
+G.setLang('en');
+ok(G.TYPES.fil.n==='Filter'&&G.TYPES.fil.r==='2 Noise → Signal'&&G.MISSIONS[2].t.includes('Antenna')&&G.fmt(1234.5)==='1.23 k','angličtina: názvy, recepty, úkoly, čísla');
+G.newGame();ok(G.buy('kor')===null&&G.buy('sup')===null,'hlášky v jádře nespadnou');G.S.cr=0;ok(G.buy('fil')===null,'hláška o kreditech nespadne');
+const sl=G.speakList();
+ok(sl.length>60&&sl.every(x=>x&&!/[<>₭⚡🔬→]/u.test(x)),'seznam mluvených textů je čistý ('+sl.length+')');
+ok(/^en\/[0-9a-f]{8}$/.test(G.voiceKey('en',sl[0]))&&G.voiceKey('en','<b>A</b> ⚡ b')===G.voiceKey('en','A b'),'otisk nahrávky nezávisí na značkách');
+G.setLang('de');ok(G.TYPES.sol.n==='Solarmodul'&&G.fmt(2500000)==='2,50 Mio.','němčina');
+G.setLang('cs');ok(G.TYPES.fil.r==='2 Šum → Signál'&&G.fmt(1234.5)==='1,23 k'&&G.t('cover',2)==='Přepsat pozici 2 aktuální hrou?','čeština zůstala');
+S=G.S;
 console.log(fails?'\n'+fails+' TESTŮ SELHALO':'\nvše v pořádku');process.exit(fails?1:0);

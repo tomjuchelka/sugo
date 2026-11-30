@@ -15,6 +15,12 @@ Idle hra v prohlížeči o laboratoři hlubokého vesmíru: kupuješ uzly, propo
 - Klepnutím na uzel ho vylepšíš, vypneš nebo prodáš.
 - Hra běží i zavřená (nejvýš 4 hodiny) a sama se ukládá. Tlačítko 💾 Uložit nabízí tři ruční pozice a zálohu do souboru.
 
+## Jazyky a hlas
+
+Tlačítkem 🌐 se přepíná jazyk (čeština, angličtina, němčina) a zapíná hlas, který čte úkoly, popisy uzlů, výzkum a nápovědu.
+
+Hlas používá nahrávky z ElevenLabs uložené ve `voice/`. Vyrobí je `node dev/voice.js` (potřebuje klíč v proměnné `ELEVENLABS_API_KEY` nebo v souboru `dev/.elevenlabs-key`; `--dry` jen vypíše texty). Kde nahrávka chybí, mluví hlas zabudovaný v prohlížeči.
+
 ## Ovládání
 
 - kolečko myši nebo dva prsty – přiblížení, tažení pozadí – posun

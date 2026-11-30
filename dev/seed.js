@@ -17,4 +17,4 @@ mk('sol',-640,130,3);mk('rea',-640,250,6);const off=mk('ant',-380,250,1);off.off
 c(a1,f);c(a2,f);c(f,d);c(d,k,0);c(t,sp);c(sp,k,1);c(k,u,0);c(x,u,1);c(u,ko);c(k,ar);c(k,lb);c(x,lb);
 G.advance(60);S.view=process.env.ZOOM?{x:-380,y:-40,z:1.9}:{x:10,y:-20,z:.92};
 const json=G.serialize();
-console.log('<script>localStorage.setItem("signal-save",'+JSON.stringify(json)+');document.title="ok"</script>');
+console.log('<script>localStorage.setItem("signal-lang",'+JSON.stringify(process.env.GLANG||'cs')+');localStorage.setItem("signal-save",'+JSON.stringify(json)+');document.title="ok"</script>');
