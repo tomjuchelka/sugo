@@ -9,7 +9,8 @@ const el=id=>els[id]=els[id]||{id,innerHTML:'',textContent:'',style:{},dataset:{
   getBoundingClientRect:()=>({left:0,top:0,width:1280,height:720}),getContext:()=>any(),toDataURL:()=>'data:,',click(){},width:0,height:0};
 let raf=null,now=0;const store={};
 const window={addEventListener(t,f){handlers['win:'+t]=f},devicePixelRatio:1.5};
-const ctx={window,console,Date,Math,JSON,setTimeout:()=>0,confirm:()=>true,
+const audio={paused:true,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}};
+const ctx={Audio:function(){return audio},window,console,Date,Math,JSON,setTimeout:()=>0,confirm:()=>true,
   document:{getElementById:el,createElement:()=>el('tmp'+Math.random()),addEventListener(){},hidden:false},
   performance:{now:()=>now},requestAnimationFrame:f=>{raf=f},
   localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v},removeItem:k=>{delete store[k]}}};
@@ -46,7 +47,10 @@ clk({a:'ssave',i:'2'});clk({a:'savenow'});
 if(!els.modalBox.innerHTML.includes('Načíst'))throw new Error('pozice 2 se neuložila');
 clk({a:'sload',i:'2'});frames(3);clk({a:'sdel',i:'2'});
 handlers['win:keydown']({key:'s',ctrlKey:true,preventDefault(){}});
-S=G.S;els.bHelp.onclick();frames(3);els.bHome.onclick();els.bSnd.onclick();
+S=G.S;if(audio.paused)throw new Error('hudba po prvním klepnutí nehraje');
+els.bMus.onclick();frames(6);if(!audio.paused||S.mus!==false)throw new Error('hudba nejde vypnout');
+els.bMus.onclick();frames(6);if(audio.paused)throw new Error('hudba nejde zapnout');
+els.bHelp.onclick();frames(3);els.bHome.onclick();els.bSnd.onclick();
 handlers['cv:wheel'](ev(600,300,{deltaY:-200}));
 handlers['win:keydown']({key:'Escape'});handlers['win:keydown']({key:' ',preventDefault(){}});
 // pravé tlačítko na drát

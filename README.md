@@ -20,7 +20,7 @@ Idle hra v prohlížeči o laboratoři hlubokého vesmíru: kupuješ uzly, propo
 - kolečko myši nebo dva prsty – přiblížení, tažení pozadí – posun
 - mezerník – vycentrovat, `V` výzkum, `U` vylepšit vybraný uzel
 - `Delete` nebo pravé tlačítko – odpojit drát
-- `Ctrl+S` uložit, `F` celá obrazovka, `M` zvuk
+- `Ctrl+S` uložit, `F` celá obrazovka, `M` zvuky, `H` hudba
 
 ## Spuštění u sebe
 

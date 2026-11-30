@@ -24,6 +24,7 @@ button.pri{background:#1f6a4a;border-color:#3bb37f}
 button.pri:hover{background:#278a5f}
 button.pri.dis:hover{background:#1f6a4a}
 button.warn{background:#5a2330;border-color:#a34558}
+button.offb{opacity:.45;text-decoration:line-through}
 button.glow{box-shadow:0 0 14px #7fd4ff;border-color:#7fd4ff}
 #modalBox h3{margin:14px 0 6px;font-size:15px;color:#b9c8ea}
 #modalBox p{margin:6px 0;color:#b4c1df}
@@ -80,7 +81,8 @@ li{margin:4px 0}
     <button id="bTech">🔬 Výzkum</button>
     <button id="bSave" title="Uložení (Ctrl+S uloží hned)">💾 Uložit</button>
     <button id="bHome" title="Vycentrovat (mezerník)">🎯</button>
-    <button id="bSnd" title="Zvuk (M)">🔊</button>
+    <button id="bMus" title="Hudba (H)">🎵</button>
+    <button id="bSnd" title="Zvuky (M)">🔊</button>
     <button id="bFs" title="Celá obrazovka (F)">⛶</button>
     <button id="bHelp" title="Nápověda">?</button>
   </div>
@@ -517,13 +519,26 @@ function initUI(){
   }
   function fullscreen(){if(document.fullscreenElement)document.exitFullscreen();else if(game.requestFullscreen)game.requestFullscreen().catch(()=>{})}
   function sound(){S.mute=!S.mute;$('bSnd').textContent=S.mute?'🔇':'🔊'}
+  // hudba v pozadí: spustí se až po prvním klepnutí (prohlížeče dřív přehrávání nedovolí)
+  const music=new Audio('music/the-last-ascent.mp3');music.loop=true;music.volume=.35;music.preload='auto';
+  let musOk=false;
+  function syncMusic(){
+    const want=S.mus!==false;
+    $('bMus').classList.toggle('offb',!want);
+    if(want&&musOk&&!document.hidden){if(music.paused){const p=music.play();if(p&&p.catch)p.catch(()=>{})}}
+    else if(!music.paused)music.pause();
+  }
+  function toggleMusic(){S.mus=S.mus===false;musOk=true;syncMusic();toast(S.mus?'🎵 Hudba zapnuta':'🎵 Hudba vypnuta')}
+  window.addEventListener('pointerdown',()=>{if(!musOk){musOk=true;syncMusic()}},true);
   window.addEventListener('keydown',e=>{
+    if(!musOk){musOk=true;syncMusic()}
     if(e.key==='Escape'&&modal&&modal!=='win'){closeModal();return}
     const k=e.key.toLowerCase();
     if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();toast(save()?'💾 Hra uložena':'⚠ Uložení se nepovedlo');if(modal==='save')renderModal();return}
     if(modal||e.ctrlKey||e.metaKey||e.altKey)return;
     if(k==='f')fullscreen();
     else if(k==='m')sound();
+    else if(k==='h')toggleMusic();
     else if(k==='v')openModal('tech');
     else if(k===' '){e.preventDefault();home()}
     else if((k==='delete'||k==='backspace')&&sel&&sel.k==='w'){unwire(sel.w);beep(300,.08)}
@@ -538,7 +553,7 @@ function initUI(){
     rd.onload=()=>{if(importSave(String(rd.result))){closeModal();toast('📂 Hra načtena ze souboru')}else toast('⚠ Tenhle soubor není uložená hra Signál.')};
     rd.readAsText(f);e.target.value='';
   };
-  $('bHome').onclick=home;$('bFs').onclick=fullscreen;$('bSnd').onclick=sound;
+  $('bHome').onclick=home;$('bFs').onclick=fullscreen;$('bSnd').onclick=sound;$('bMus').onclick=toggleMusic;
 
   $('palette').addEventListener('click',e=>{const c=e.target.closest('[data-buy]');if(c)buy(c.dataset.buy)});
   $('pBtn').addEventListener('click',e=>{
@@ -596,7 +611,7 @@ function initUI(){
       '<li><b>Vylepšení</b>: klepni na uzel a vylepši ho. Úroveň 2 je dvakrát rychlejší, úroveň 3 třikrát…</li>'+
       '<li>Proužek dole na uzlu ukazuje vytížení. Oranžová tečka = výstup nemá kam téct, žlutá = chybí vstup.</li>'+
       '<li>Hra běží i když je zavřená (nejvýš 4 hodiny) a sama se ukládá. Tlačítkem 💾 Uložit otevřeš ruční pozice a zálohu do souboru, Ctrl+S uloží hned.</li>'+
-      '<li>Klávesy: kolečko = přiblížení, mezerník = vycentrovat, V = výzkum, U = vylepšit vybraný, F = celá obrazovka, M = zvuk.</li></ul>'+
+      '<li>Klávesy: kolečko = přiblížení, mezerník = vycentrovat, V = výzkum, U = vylepšit vybraný, F = celá obrazovka, M = zvuky, H = hudba.</li></ul>'+
       '<div class="mfoot"><button data-a="close">Zavřít</button></div>';
     }else if(modal==='save'){
       const tm=t=>{const d=new Date(t);return d.toLocaleDateString('cs-CZ')+' '+d.toLocaleTimeString('cs-CZ')};
@@ -677,6 +692,7 @@ function initUI(){
       setH($('pBtn'),b);
     }
     if(modal==='tech')renderModal();
+    syncMusic();
     // plovoucí výdělky archivů
     if(S.view.z>.5)for(const n of S.nodes)if(n._acc>0){
       n._t=(n._t||0)+.25;
@@ -940,7 +956,7 @@ function initUI(){
     requestAnimationFrame(frame);
   }
   window.addEventListener('beforeunload',save);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();syncMusic()});
 
   const had=load();
   if(!had)newGame();
