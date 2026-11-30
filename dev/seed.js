@@ -1,0 +1,20 @@
+// Vyrobí stránku, která do localStorage uloží rozehranou ukázkovou hru (pro dev/shot.sh).
+const fs=require('fs'),vm=require('vm'),path=require('path');
+const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const store={},window={__TEST__:true};
+const ctx={window,console,Date,Math,JSON,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v},removeItem:k=>{delete store[k]}}};
+vm.createContext(ctx);vm.runInContext(src,ctx);
+const G=window.G;G.newGame();const S=G.S;
+S.nodes.length=0;S.wires.length=0;S.cr=123456;S.rp=1e7;
+for(const k of ['dek','opt','kor','rea','cas','sup','kon'])G.research(k);
+S.rp=4321;S.mis=12;
+const mk=(t,x,y,l)=>{const n=G.addNode(t,x,y);n.l=l||1;return n};
+const c=(a,b,p)=>{if(!G.connect(a.id,b.id,p||0))throw new Error('spoj '+a.t+'→'+b.t)};
+const a1=mk('ant',-640,-330,4),a2=mk('ant',-640,-210,4),f=mk('fil',-380,-270,4),d=mk('dek',-120,-270,4);
+const t=mk('dal',-640,-60,2),sp=mk('spk',-380,-60,2),k=mk('kor',140,-170,3),x=mk('det',-380,110,2);
+const u=mk('sup',400,-60,5),ko=mk('kon',660,-60,1),ar=mk('arch',400,-270,3),lb=mk('lab',400,130,2);
+mk('sol',-640,130,3);mk('rea',-640,250,6);const off=mk('ant',-380,250,1);off.off=true;
+c(a1,f);c(a2,f);c(f,d);c(d,k,0);c(t,sp);c(sp,k,1);c(k,u,0);c(x,u,1);c(u,ko);c(k,ar);c(k,lb);c(x,lb);
+G.advance(60);S.view=process.env.ZOOM?{x:-380,y:-40,z:1.9}:{x:10,y:-20,z:.92};
+const json=G.serialize();
+console.log('<script>localStorage.setItem("signal-save",'+JSON.stringify(json)+');document.title="ok"</script>');
